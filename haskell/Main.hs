@@ -275,3 +275,73 @@ buscarPorTarjeta personas t = case [p | p <- personas, pTarjeta p == t] of
   (p : _) -> Just p
   []      -> Nothing
 
+
+
+-- presencia.csv
+
+
+analizarPresencia :: String -> ([Evento], [Problema])
+analizarPresencia txt = (concat (map fst pares), concat (map snd pares))
+  where
+    pares = map analizar (filasCSV ';' txt)
+    analizar (n, campos) =
+      let ref = "presencia.csv:" ++ show n
+      in case campos of
+        [hora, modulo, personas]
+          | not (esHoraCorta hora) ->
+              ([], [Problema "presencia.csv" ref "registro_corrupto"
+                     ("hora inválida: " ++ hora)])
+          | modulo == "*" ->
+              ( [Evento ("2041-06-14T" ++ normalizarHoraCorta hora) "presencia.csv" ref
+                   "presencia_sin_energia" "-" "-" "-"
+                   ("los sensores no registran durante el corte: " ++ personas)]
+              , [Problema "presencia.csv" ref "sensor_sin_energia"
+                   "fila comodín: durante el corte los sensores dejan de funcionar"] )
+          | not (esModulo moduloNorm) ->
+              ([], [Problema "presencia.csv" ref "registro_corrupto"
+                     ("módulo desconocido: " ++ modulo)])
+          | otherwise ->
+              case lecturaInt personas of
+                Nothing ->
+                  ([], [Problema "presencia.csv" ref "registro_corrupto"
+                         ("conteo inválido: " ++ personas)])
+                Just k ->
+                  ( [Evento ("2041-06-14T" ++ normalizarHoraCorta hora) "presencia.csv" ref
+                       "presencia" "-" moduloNorm "-"
+                       (show k ++ " personas según sensor (no identifica a nadie)")]
+                  , if modulo /= moduloNorm
+                      then [Problema "presencia.csv" ref "alias"
+                             ("módulo normalizado de " ++ modulo ++ " a " ++ moduloNorm)]
+                      else [] )
+          where moduloNorm = normalizarModulo modulo
+        _ -> ([], [Problema "presencia.csv" ref "registro_corrupto"
+                ("la línea no tiene 3 campos: " ++ unwords campos)])
+
+-- Cada observación de presencia debe sumar las seis personas. Si no suma, es
+-- una contradicción entre la fuente y la plantilla de la estación.
+detectarTotalesPresencia :: String -> [Persona] -> [Problema]
+detectarTotalesPresencia txt personas = concatMap revisar instantes
+  where
+    totalEsperado = length personas
+    observaciones =
+      [ (n, "2041-06-14T" ++ normalizarHoraCorta hora, m, kk)
+      | (n, [hora, m, personas]) <- filasCSV ';' txt
+      , esHoraCorta hora, m /= "*"
+      , Just kk <- [lecturaInt personas] ]
+    instantes = nub [ts | (_, ts, _, _) <- observaciones]
+    revisar ts =
+      let grupo = [ (n, m, k) | (n, ts', m, k) <- observaciones, ts' == ts ]
+          suma = sum [k | (_, _, k) <- grupo]
+          refs = intercalate ", " ["presencia.csv:" ++ show n | (n, _, _) <- grupo]
+          primeraRef = case grupo of
+            ((n, _, _) : _) -> "presencia.csv:" ++ show n
+            []              -> "presencia.csv"
+      in if suma /= totalEsperado
+           then [ Problema "presencia.csv" primeraRef "contradiccion"
+                  ("las observaciones de " ++ ts ++ " suman " ++ show suma ++
+                   " personas y la estación declara " ++ show totalEsperado ++
+                   "; falta(n) " ++ show (totalEsperado - suma) ++
+                   " (posiblemente en exterior, sin sensor). Filas: " ++ refs) ]
+           else []
+
+
