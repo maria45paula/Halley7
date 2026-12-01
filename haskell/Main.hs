@@ -47,3 +47,68 @@ data Claim = Claim{ cTs   :: String, cRef  :: String ,
   cTipo :: String   -- "corte" o "restablecido"
   }
 
+
+
+--
+-- Programa principal
+
+main :: IO ()
+main = do
+  args <- getArgs
+  let dirDatos = case args of (d:_) -> d; _ -> "datos"
+      dirSalida = case args of (_:s:_) -> s; _ -> "build"
+
+  createDirectoryIfMissing True dirSalida
+
+  personalTxt  <- leerTextoUTF8 (dirDatos </> "personal.csv")
+  estacionTxt  <- leerTextoUTF8 (dirDatos </> "estacion.csv")
+  tarjetasTxt  <- leerTextoUTF8 (dirDatos </> "tarjetas.csv")
+  presenciaTxt <- leerTextoUTF8 (dirDatos </> "presencia.csv")
+  tempTxt      <- leerTextoUTF8 (dirDatos </> "temperatura.csv")
+  energiaTxt   <- leerTextoUTF8 (dirDatos </> "energia.json")
+  radioTxt     <- leerTextoUTF8 (dirDatos </> "radio.txt")
+  bitacoraTxt  <- leerTextoUTF8 (dirDatos </> "bitacora.txt")
+
+  let (personas, probPersonal)= analizarPersonal personalTxt
+      (puertas, probEstacion)= analizarEstacion estacionTxt
+      (evTarjetas, probTarjetas, usos)  = analizarTarjetas personas puertas tarjetasTxt
+      (evPresencia, probPresencia)= analizarPresencia presenciaTxt
+      (evTemp, probTemp)= analizarTemperatura tempTxt
+      (evEnergia, probEnergia, claimsE) = analizarEnergia energiaTxt
+      (evRadio, probRadio, claimsR, aliasR) = analizarRadio personas radioTxt
+      (evBitacora, probBitacora, claimsB)= analizarBitacora bitacoraTxt
+
+      probApagon= detectarContradiccionApagon (claimsE ++ claimsR ++ claimsB)
+      probTotales= detectarTotalesPresencia presenciaTxt personas
+      probTarjetaPerdida = detectarTarjetaPerdida evBitacora usos
+      probAntena= detectarAntenaSinRespaldo evBitacora
+      probAnomalia= detectarAnomaliaTemperatura evTemp
+
+      todosLosEventos = sortOn evTs
+        (evTarjetas ++ evPresencia ++ evTemp ++ evEnergia ++ evRadio ++ evBitacora)
+
+      todosLosProblemas =
+        probPersonal ++ probEstacion ++ probTarjetas ++ probPresencia ++
+        probTemp ++ probEnergia ++ probRadio ++ probBitacora ++ aliasR ++
+        probApagon ++ probTotales ++ probTarjetaPerdida ++
+        probAntena ++ probAnomalia
+
+  escribirTSV (dirSalida </> "timeline.tsv")
+    ["ts","fuente","ref","tipo","persona","modulo","puerta","detalle"]
+    [ [evTs e, evFuente e, evRef e, evTipo e, evPersona e, evModulo e, evPuerta e, evDetalle e]
+    | e <- todosLosEventos ]
+
+  escribirTSV (dirSalida </> "problemas.tsv")
+    ["fuente","ref","tipo","detalle"]
+    [ [prFuente p, prRef p, prTipo p, prDetalle p] | p <- todosLosProblemas ]
+
+  escribirTSV (dirSalida </> "personas.tsv")
+    ["tarjeta","nombre","cargo","accesos"]
+    [ [pTarjeta p, pNombre p, pCargo p, unwords (pAccesos p)] | p <- personas ]
+
+  escribirTSV (dirSalida </> "puertas.tsv")
+    ["puerta","modulo_1","modulo_2","lector"]
+    [ [dId d, dMod1 d, dMod2 d, if dLector d then "si" else "no"] | d <- puertas ]
+
+  putStrLn ("Eventos en la linea de tiempo: " ++ show (length todosLosEventos))
+  putStrLn ("Problemas detectados: " ++ show (length todosLosProblemas))
