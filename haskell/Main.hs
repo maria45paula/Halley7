@@ -592,3 +592,101 @@ primeraHora s = case [ take 5 (drop i s)
   (h : _) -> Just h
   []      -> Nothing
 
+
+
+-- --------------------------
+-- Contradicciones entre fuentes
+
+detectarContradiccionApagon :: [Claim] -> [Problema]
+detectarContradiccionApagon claims = comparar "corte" [c | c <- claims, cTipo c == "corte"]
+  ++ comparar "restablecimiento" [c | c <- claims, cTipo c == "restablecido"]
+  where
+    comparar etiqueta cs =
+      case map (horaEnSegundos . cTs) cs of
+        [] -> []
+        (h : hs) ->
+          let mn = minimum (h : hs)
+              mx = maximum (h : hs)
+          in if mx - mn > 300
+               then [ Problema "varias" (cRef (head (sortOn cTs cs))) "contradiccion"
+                      ("las fuentes no coinciden en la hora del " ++ etiqueta ++ ": " ++
+                       intercalate ", " [cRef c ++ "=" ++ horaCorta (cTs c) | c <- cs] ++
+                       " (diferencia de " ++ show ((mx - mn) `div` 60) ++ " minutos)") ]
+               else []
+
+horaCorta :: String -> String
+horaCorta ts = take 5 (drop 11 ts)
+
+horaEnSegundos :: String -> Int
+horaEnSegundos ts = case splitPor ':' (drop 11 ts) of
+  [hh, mm, ss] -> n hh * 3600 + n mm * 60 + n ss
+  [hh, mm]     -> n hh * 3600 + n mm * 60
+  _            -> 0
+  where n x = maybe 0 fromIntegral (leerInteger x)
+
+-- La tarjeta reportada como perdida vuelve a usarse: el registro prueba el uso
+-- de la tarjeta, no quién la llevaba.
+detectarTarjetaPerdida :: [Evento] -> [Evento] -> [Problema]
+detectarTarjetaPerdida bitacora usos = concat
+  [ [ Problema "tarjetas.csv" (evRef u) "contradiccion_potencial"
+      ("la tarjeta LP-04 se usó el " ++ evTs u ++ " aunque el " ++ evTs b ++
+       " se reportó como perdida (" ++ evRef b ++
+       "); el registro prueba el uso de la tarjeta, no quién la portaba") ]
+  | b <- bitacora
+  , evTipo b == "bitacora"
+  , "perdió su tarjeta" `isInfixOf` map toLower (evDetalle b)
+  , u <- usos
+  , evPersona u == "LP-04"
+  , evTs u > evTs b ]
+
+-- La "antena del sur" no existe en los planos: hueco de evidencia.
+detectarAntenaSinRespaldo :: [Evento] -> [Problema]
+detectarAntenaSinRespaldo bitacora =
+  [ Problema "bitacora.txt" (evRef e) "hueco_evidencia"
+      ("se menciona una 'antena del sur' que no figura en estacion.csv; los " ++
+       "planos no registran ninguna antena exterior. No hay respaldo del pedido")
+  | e <- bitacora
+  , "antena del sur" `isInfixOf` map toLower (evDetalle e) ]
+
+-- ------------------------------
+-- Formato de fechas y números
+
+normalizarHoraCorta :: String -> String
+normalizarHoraCorta h = case splitPor '.' h of
+  [hh, mm]     -> hh ++ ":" ++ mm ++ ":00"
+  [hh, mm, ss] -> hh ++ ":" ++ mm ++ ":" ++ ss
+  _            -> h
+
+esHoraCorta :: String -> Bool
+esHoraCorta h = case splitPor '.' h of
+  [hh, mm] -> length hh == 2 && length mm == 2 && all isDigit (hh ++ mm)
+  _        -> False
+
+esFechaHora :: String -> Bool
+esFechaHora s = length s == 19
+  && all isDigit (take 4 s) && s !! 4 == '-'
+  && all isDigit [s !! 5, s !! 6] && s !! 7 == '-'
+  && all isDigit [s !! 8, s !! 9] && s !! 10 == 'T'
+  && all isDigit [s !! 11, s !! 12] && s !! 13 == ':'
+  && all isDigit [s !! 14, s !! 15] && s !! 16 == ':'
+  && all isDigit [s !! 17, s !! 18]
+
+epochAISO :: Integer -> String
+epochAISO seg = formatTime defaultTimeLocale "%Y-%m-%dT%H:%M:%S"
+                  (posixSecondsToUTCTime (fromIntegral seg))
+
+leerInteger :: String -> Maybe Integer
+leerInteger s
+  | not (null s) && all isDigit s = Just (read s)
+  | otherwise = Nothing
+
+leerDouble :: String -> Maybe Double
+leerDouble s = case reads (filter (\c -> isDigit c || c `elem` "-.") s) of
+  [(d, "")] -> Just d
+  _         -> Nothing
+
+lecturaInt :: String -> Maybe Int
+lecturaInt s = case leerInteger s of
+  Just v  -> Just (fromIntegral v)
+  Nothing -> Nothing
+
