@@ -149,3 +149,41 @@ splitPor sep s = case break (== sep) s of
 filasCSV :: Char -> String -> [(Int, [String])]
 filasCSV sep txt =
   [ (n, map trim (splitPor sep l)) | (n, l) <- zip [1 ..] (lineas txt), n > 1 ]
+
+
+
+
+
+-- Referencias: personal.csv y estacion.csv
+
+
+analizarPersonal :: String -> ([Persona], [Problema])
+analizarPersonal txt = (personas, problemas)
+  where
+    pares = map obtener (filasCSV ',' txt)
+    obtener (n, campos) = case campos of
+      [tarjeta, nombre, cargo, accesos] ->
+        Right (Persona tarjeta nombre cargo (words accesos))
+      _ -> Left (Problema "personal.csv" ("personal.csv:" ++ show n)
+                   "registro_incompleto" "personal.csv debe tener 4 campos")
+    personas = [p | Right p <- pares]
+    problemas = [e | Left e <- pares]
+
+analizarEstacion :: String -> ([Puerta], [Problema])
+analizarEstacion txt = (puertas, problemas)
+  where
+    pares = map obtener (filasCSV ',' txt)
+    obtener (n, campos) = case campos of
+      [pid, m1, m2, lector]
+        | esModulo m1 && esModulo m2 && lector `elem` ["si", "no"]
+        -> Right (Puerta pid m1 m2 (lector == "si"))
+      _ -> Left (Problema "estacion.csv" ("estacion.csv:" ++ show n)
+                   "registro_incompleto" "estacion.csv debe tener 4 campos válidos")
+    puertas = [p | Right p <- pares]
+    problemas = [e | Left e <- pares]
+
+esModulo :: String -> Bool
+esModulo m = m `elem` ["COM","DOR","LAB-A","LAB-B","GEN","RAD","ALM","EXT"]
+
+normalizarModulo :: String -> String
+normalizarModulo m = map (\c -> if c == '_' then '-' else c) (map toUpper (trim m))
