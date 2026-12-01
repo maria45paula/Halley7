@@ -1,0 +1,14 @@
+fuente	ref	tipo	detalle
+tarjetas.csv	tarjetas.csv:8	registro_corrupto	la línea no tiene 6 campos: 2041-06-14T0#:4?:1? AK-0? P2 DO
+tarjetas.csv	tarjetas.csv:6	duplicado	registro idéntico a tarjetas.csv:5; se conserva una sola vez en la línea de tiempo y todas las líneas en la evidencia original
+presencia.csv	presencia.csv:5	alias	módulo normalizado de LAB_B a LAB-B
+presencia.csv	presencia.csv:9	sensor_sin_energia	fila comodín: durante el corte los sensores dejan de funcionar
+radio.txt	radio.txt:7	alias	'jefe' se normaliza a JS-01 Tomás Okafor (alias o apelativo del caso)
+radio.txt	radio.txt:9	alias	'Luka' se normaliza a LP-04 Lucas Petrov (alias o apelativo del caso)
+varias	energia.json:5	contradiccion	las fuentes no coinciden en la hora del corte: energia.json:5=01:40, radio.txt:5=01:47, bitacora.txt:4=01:50 (diferencia de 10 minutos)
+varias	energia.json:6	contradiccion	las fuentes no coinciden en la hora del restablecimiento: energia.json:6=02:15, radio.txt:7=02:23 (diferencia de 8 minutos)
+presencia.csv	presencia.csv:10	contradiccion	las observaciones de 2041-06-14T02:20:00 suman 5 personas y la estación declara 6; falta(n) 1 (posiblemente en exterior, sin sensor). Filas: presencia.csv:10, presencia.csv:11, presencia.csv:12, presencia.csv:13, presencia.csv:14, presencia.csv:15, presencia.csv:16
+tarjetas.csv	tarjetas.csv:9	contradiccion_potencial	la tarjeta LP-04 se usó el 2041-06-14T01:39:47 aunque el 2041-06-12T00:00:00 se reportó como perdida (bitacora.txt:2); el registro prueba el uso de la tarjeta, no quién la portaba
+bitacora.txt	bitacora.txt:3	hueco_evidencia	se menciona una 'antena del sur' que no figura en estacion.csv; los planos no registran ninguna antena exterior. No hay respaldo del pedido
+temperatura.csv	temperatura.csv:8	anomalia_temperatura	el almacén pasa de 11.8 °C a 2.9 °C entre 2041-06-14T01:50:00 y 2041-06-14T01:55:00 (caída de 8.9 °C); la bitácora dice que la puerta exterior estaba cerrada
+temperatura.csv	temperatura.csv:10	anomalia_temperatura	el almacén pasa de 2.9 °C a -6.3 °C entre 2041-06-14T01:55:00 y 2041-06-14T02:00:00 (caída de 9.2 °C); la bitácora dice que la puerta exterior estaba cerrada

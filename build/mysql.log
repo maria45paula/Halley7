@@ -1,0 +1,16 @@
+2026-12-01T16:38:46.259554Z 0 [System] [MY-015015] [Server] MySQL Server - start.
+2026-12-01T16:38:46.505452Z 0 [System] [MY-010116] [Server] C:\Program Files\MySQL\MySQL Server 26.7\bin\mysqld.exe (mysqld 26.7.0) starting as process 4328
+2026-12-01T16:38:46.505461Z 0 [System] [MY-015603] [Server] MySQL Server has access to 12 logical CPUs.
+2026-12-01T16:38:46.505477Z 0 [System] [MY-015603] [Server] MySQL Server has access to 16831893504 bytes of physical memory.
+2026-12-01T16:38:46.537969Z 1 [System] [MY-013576] [InnoDB] InnoDB initialization has started.
+2026-12-01T16:38:46.889653Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.
+2026-12-01T16:38:47.271109Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.
+2026-12-01T16:38:47.272140Z 0 [System] [MY-013602] [Server] Channel mysql_main configured to support TLS. Encrypted connections are now supported for this channel.
+2026-12-01T16:38:47.272166Z 0 [Warning] [MY-015696] [Server] TLS channel 'mysql_main' is not configured to require post-quantum key exchange algorithms; future TLS sessions may use a non-post-quantum key exchange algorithm because force_pqc is disabled
+2026-12-01T16:38:47.314720Z 0 [Warning] [MY-015696] [Server] Plugin mysqlx reported: 'TLS channel 'mysqlx' is not configured to require post-quantum key exchange algorithms; future TLS sessions may use a non-post-quantum key exchange algorithm because force_pqc is disabled'
+2026-12-01T16:38:47.314980Z 0 [System] [MY-011323] [Server] X Plugin ready for connections. Bind-address: '::' port: 33060
+2026-12-01T16:38:47.315139Z 0 [System] [MY-010931] [Server] C:\Program Files\MySQL\MySQL Server 26.7\bin\mysqld.exe: ready for connections. Version: '26.7.0'  socket: ''  port: 33306  MySQL Community Server - GPL.
+2026-12-01T18:03:39.575512Z 74376 [System] [MY-013172] [Server] Received SHUTDOWN from user root. Shutting down mysqld (Version: 26.7.0).
+2026-12-01T18:03:39.576620Z 0 [System] [MY-013105] [Server] C:\Program Files\MySQL\MySQL Server 26.7\bin\mysqld.exe: Normal shutdown.
+2026-12-01T18:03:39.981369Z 0 [System] [MY-010910] [Server] C:\Program Files\MySQL\MySQL Server 26.7\bin\mysqld.exe: Shutdown complete (mysqld 26.7.0)  MySQL Community Server - GPL.
+2026-12-01T18:03:39.981426Z 0 [System] [MY-015016] [Server] MySQL Server - end.

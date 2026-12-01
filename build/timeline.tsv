@@ -1,0 +1,62 @@
+ts	fuente	ref	tipo	persona	modulo	puerta	detalle
+2041-06-12T00:00:00	bitacora.txt	bitacora.txt:2	bitacora	JS-01	-	-	jefe: Día 4. Petrov dice que perdió su tarjeta de acceso. Le haré una nueva cuando pase la tormenta.
+2041-06-13T00:00:00	bitacora.txt	bitacora.txt:3	bitacora	JS-01	-	-	jefe: Día 5. La doctora Valcárcel insiste otra vez en salir a revisar la antena del sur. Le dije que no hasta que pase la tormenta.
+2041-06-14T00:12:04	tarjetas.csv	tarjetas.csv:2	tarjeta_ok	IV-07	LAB-A	P2	desde DOR hacia LAB-A, resultado OK
+2041-06-14T00:30:41	tarjetas.csv	tarjetas.csv:3	tarjeta_ok	IV-07	LAB-B	P3	desde LAB-A hacia LAB-B, resultado OK
+2041-06-14T00:52:00	radio.txt	radio.txt:2	radio	LP-04	-	-	Petrov: Okafor, aquí radio. La doctora sigue en el B, dice que no la esperen para la cena.
+2041-06-14T00:52:00	radio.txt	radio.txt:2	testimonio_ubicacion	IV-07	LAB-B	-	testigo=LP-04; dice el Petrov; texto="Okafor, aquí radio. La doctora sigue en el B, dice que no la esperen para la cena."
+2041-06-14T01:08:15	tarjetas.csv	tarjetas.csv:4	tarjeta_ok	MR-03	GEN	P5	desde RAD hacia GEN, resultado OK
+2041-06-14T01:20:33	tarjetas.csv	tarjetas.csv:5	tarjeta_ok	IV-07	GEN	P4	desde LAB-B hacia GEN, resultado OK
+2041-06-14T01:27:00	radio.txt	radio.txt:3	radio	JS-01	-	-	Okafor: Doc, ¿puedes revisar a Kimura? Tiene fiebre.
+2041-06-14T01:28:00	radio.txt	radio.txt:4	radio	DV-02	-	-	Vidal: Voy para dormitorios.
+2041-06-14T01:28:00	radio.txt	radio.txt:4	testimonio_ubicacion	DV-02	DOR	-	testigo=DV-02; dice el Vidal; texto="Voy para dormitorios."
+2041-06-14T01:30:00	presencia.csv	presencia.csv:2	presencia	-	COM	-	1 personas según sensor (no identifica a nadie)
+2041-06-14T01:30:00	presencia.csv	presencia.csv:3	presencia	-	DOR	-	2 personas según sensor (no identifica a nadie)
+2041-06-14T01:30:00	presencia.csv	presencia.csv:4	presencia	-	LAB-A	-	0 personas según sensor (no identifica a nadie)
+2041-06-14T01:30:00	presencia.csv	presencia.csv:5	presencia	-	LAB-B	-	0 personas según sensor (no identifica a nadie)
+2041-06-14T01:30:00	presencia.csv	presencia.csv:6	presencia	-	GEN	-	2 personas según sensor (no identifica a nadie)
+2041-06-14T01:30:00	presencia.csv	presencia.csv:7	presencia	-	RAD	-	1 personas según sensor (no identifica a nadie)
+2041-06-14T01:30:00	presencia.csv	presencia.csv:8	presencia	-	ALM	-	0 personas según sensor (no identifica a nadie)
+2041-06-14T01:30:00	temperatura.csv	temperatura.csv:2	temperatura	-	ALM	-	T-ALM 12.0 °C
+2041-06-14T01:30:00	temperatura.csv	temperatura.csv:3	temperatura	-	EXT	-	T-EXT -38.2 °C
+2041-06-14T01:30:00	energia.json	energia.json:4	consumo	-	-	-	lectura de consumo eléctrico registrada
+2041-06-14T01:35:02	tarjetas.csv	tarjetas.csv:7	tarjeta_ok	MR-03	RAD	P5	desde GEN hacia RAD, resultado OK
+2041-06-14T01:39:47	tarjetas.csv	tarjetas.csv:9	tarjeta_ok	LP-04	ALM	P7	desde GEN hacia ALM, resultado OK
+2041-06-14T01:40:00	presencia.csv	presencia.csv:9	presencia_sin_energia	-	-	-	los sensores no registran durante el corte: SIN_ENERGIA
+2041-06-14T01:40:00	temperatura.csv	temperatura.csv:4	temperatura	-	ALM	-	T-ALM 12.1 °C
+2041-06-14T01:40:00	temperatura.csv	temperatura.csv:5	temperatura	-	EXT	-	T-EXT -38.4 °C
+2041-06-14T01:40:00	energia.json	energia.json:5	corte	-	-	-	la energía se interrumpe (RAD sigue con baterías)
+2041-06-14T01:47:00	radio.txt	radio.txt:5	radio	LP-04	-	-	Petrov: Se fue la luz. Otra vez.
+2041-06-14T01:50:00	temperatura.csv	temperatura.csv:6	temperatura	-	ALM	-	T-ALM 11.8 °C
+2041-06-14T01:50:00	temperatura.csv	temperatura.csv:7	temperatura	-	EXT	-	T-EXT -38.9 °C
+2041-06-14T01:50:00	bitacora.txt	bitacora.txt:4	bitacora	JS-01	-	-	jefe: Día 6, 01:50 aprox. Sin luz otra vez. Escribo con linterna en el comedor. Kimura con fiebre, el doc está con ella.
+2041-06-14T01:50:00	bitacora.txt	bitacora.txt:4	testimonio_ubicacion	JS-01	COM	-	testigo=JS-01; dice el jefe; texto="Día 6, 01:50 aprox. Sin luz otra vez. Escribo con linterna en el comedor. Kimura con fiebre, el doc está con ella."
+2041-06-14T01:55:00	temperatura.csv	temperatura.csv:8	temperatura	-	ALM	-	T-ALM 2.9 °C
+2041-06-14T01:55:00	temperatura.csv	temperatura.csv:9	temperatura	-	EXT	-	T-EXT -39.0 °C
+2041-06-14T02:00:00	temperatura.csv	temperatura.csv:10	temperatura	-	ALM	-	T-ALM -6.3 °C
+2041-06-14T02:00:00	temperatura.csv	temperatura.csv:11	temperatura	-	EXT	-	T-EXT -39.1 °C
+2041-06-14T02:00:00	radio.txt	radio.txt:6	radio	LP-04	-	-	Petrov: Okafor, ¿me copias? Sigo sin luz aquí en radio.
+2041-06-14T02:00:00	radio.txt	radio.txt:6	testimonio_ubicacion	LP-04	RAD	-	testigo=LP-04; dice el Petrov; texto="Okafor, ¿me copias? Sigo sin luz aquí en radio."
+2041-06-14T02:10:00	temperatura.csv	temperatura.csv:12	temperatura	-	ALM	-	T-ALM -7.1 °C
+2041-06-14T02:10:00	temperatura.csv	temperatura.csv:13	temperatura	-	EXT	-	T-EXT -39.3 °C
+2041-06-14T02:15:00	energia.json	energia.json:6	restablecido	-	-	-	vuelve la energía
+2041-06-14T02:18:10	tarjetas.csv	tarjetas.csv:10	tarjeta_ok	DV-02	LAB-A	P2	desde DOR hacia LAB-A, resultado OK
+2041-06-14T02:20:00	presencia.csv	presencia.csv:10	presencia	-	COM	-	1 personas según sensor (no identifica a nadie)
+2041-06-14T02:20:00	presencia.csv	presencia.csv:11	presencia	-	DOR	-	1 personas según sensor (no identifica a nadie)
+2041-06-14T02:20:00	presencia.csv	presencia.csv:12	presencia	-	LAB-A	-	1 personas según sensor (no identifica a nadie)
+2041-06-14T02:20:00	presencia.csv	presencia.csv:13	presencia	-	LAB-B	-	0 personas según sensor (no identifica a nadie)
+2041-06-14T02:20:00	presencia.csv	presencia.csv:14	presencia	-	GEN	-	0 personas según sensor (no identifica a nadie)
+2041-06-14T02:20:00	presencia.csv	presencia.csv:15	presencia	-	RAD	-	2 personas según sensor (no identifica a nadie)
+2041-06-14T02:20:00	presencia.csv	presencia.csv:16	presencia	-	ALM	-	0 personas según sensor (no identifica a nadie)
+2041-06-14T02:20:00	temperatura.csv	temperatura.csv:14	temperatura	-	ALM	-	T-ALM -7.4 °C
+2041-06-14T02:20:00	temperatura.csv	temperatura.csv:15	temperatura	-	EXT	-	T-EXT -39.2 °C
+2041-06-14T02:20:00	energia.json	energia.json:7	consumo	-	-	-	lectura de consumo eléctrico registrada
+2041-06-14T02:22:36	tarjetas.csv	tarjetas.csv:11	tarjeta_ok	DV-02	LAB-B	P3	desde LAB-A hacia LAB-B, resultado OK
+2041-06-14T02:23:00	radio.txt	radio.txt:7	radio	JS-01	-	-	jefe: Volvió la energía. ¿Alguien ha visto a Irene?
+2041-06-14T02:24:00	radio.txt	radio.txt:8	radio	MR-03	-	-	Marta Ruiz: La dejé en generadores a la una y media. Estaba bien.
+2041-06-14T02:24:00	radio.txt	radio.txt:8	testimonio_ubicacion	IV-07	GEN	-	testigo=MR-03; dice el Marta Ruiz; texto="La dejé en generadores a la una y media. Estaba bien."
+2041-06-14T02:30:12	tarjetas.csv	tarjetas.csv:12	tarjeta_ok	AK-05	LAB-A	P2	desde DOR hacia LAB-A, resultado OK
+2041-06-14T02:31:00	radio.txt	radio.txt:9	radio	LP-04	-	-	Luka: Durante el corte escuché la puerta exterior. Pensé que era el viento.
+2041-06-14T02:40:05	tarjetas.csv	tarjetas.csv:13	tarjeta_denegada	DV-02	LAB-B	P4	desde LAB-B hacia GEN, resultado DENEGADO
+2041-06-14T02:41:20	tarjetas.csv	tarjetas.csv:14	tarjeta_ok	DV-02	LAB-A	P3	desde LAB-B hacia LAB-A, resultado OK
+2041-06-14T03:00:00	bitacora.txt	bitacora.txt:5	bitacora	JS-01	-	-	jefe: Día 6, 03:00. Irene no aparece. Revisamos todos los módulos. La puerta exterior estaba cerrada, pero el almacén estaba helado.
