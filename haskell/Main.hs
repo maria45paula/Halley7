@@ -187,3 +187,91 @@ esModulo m = m `elem` ["COM","DOR","LAB-A","LAB-B","GEN","RAD","ALM","EXT"]
 
 normalizarModulo :: String -> String
 normalizarModulo m = map (\c -> if c == '_' then '-' else c) (map toUpper (trim m))
+
+
+-- tarjetas.csv
+-- ---------------------------------------------------------------------------
+
+analizarTarjetas :: [Persona] -> [Puerta] -> String -> ([Evento], [Problema], [Evento])
+analizarTarjetas personas puertas txt = (eventos, problemas, eventos)
+  where
+    validas = map validar (filasCSV ',' txt)
+    validos = [e | Right e <- validas]
+    eventos = sinDuplicados validos
+
+    validar (n, campos) =
+      let ref = "tarjetas.csv:" ++ show n
+      in if length campos /= 6
+           then Left (Problema "tarjetas.csv" ref "registro_corrupto"
+                 ("la línea no tiene 6 campos: " ++ unwords campos))
+         else case campos of
+           [ts, tarjeta, puerta, desde, hacia, resultado]
+             | not (esFechaHora ts) ->
+                 Left (Problema "tarjetas.csv" ref "registro_corrupto"
+                   ("fecha y hora inválida: " ++ ts))
+             | tarjeta `notElem` map pTarjeta personas ->
+                 Left (Problema "tarjetas.csv" ref "registro_corrupto"
+                   ("tarjeta desconocida: " ++ tarjeta))
+             | puerta `notElem` map dId puertas ->
+                 Left (Problema "tarjetas.csv" ref "registro_corrupto"
+                   ("puerta desconocida: " ++ puerta))
+             | resultado `notElem` ["OK", "DENEGADO"] ->
+                 Left (Problema "tarjetas.csv" ref "registro_corrupto"
+                   ("resultado inválido: " ++ resultado))
+             | otherwise -> case [d | d <- puertas, dId d == puerta] of
+                 [d] | not (dLector d) ->
+                   Left (Problema "tarjetas.csv" ref "registro_corrupto"
+                     ("la puerta " ++ puerta ++ " no tiene lector de tarjeta"))
+                 [d] | not (mismaPuerta d desde hacia) ->
+                   Left (Problema "tarjetas.csv" ref "inconsistencia"
+                     ("la puerta " ++ puerta ++ " conecta " ++ dMod1 d ++ " y " ++
+                      dMod2 d ++ ", pero el registro dice " ++ desde ++ "→" ++ hacia))
+                 _ -> Right (Evento ts "tarjetas.csv" ref
+                        (if resultado == "OK" then "tarjeta_ok" else "tarjeta_denegada")
+                        tarjeta (if resultado == "OK" then hacia else desde) puerta
+                        ("desde " ++ desde ++ " hacia " ++ hacia ++ ", resultado " ++ resultado))
+           _ -> Left (Problema "tarjetas.csv" ref "registro_corrupto"
+                 "fila ilegible")
+
+    problemasPermisos =
+      [ Problema "tarjetas.csv" (evRef e) "contradiccion" detalle
+      | e <- validos
+      , Just persona <- [buscarPorTarjeta personas (evPersona e)]
+      , let autorizada = evPuerta e `elem` pAccesos persona
+      , (evTipo e == "tarjeta_ok" && not autorizada)
+          || (evTipo e == "tarjeta_denegada" && autorizada)
+      , let detalle = "resultado incoherente con los accesos de " ++ pNombre persona
+      ]
+
+    problemas = [e | Left e <- validas] ++ problemasPermisos ++ duplicados
+
+    -- Duplicados exactos: mismo instante, tipo, tarjeta y puerta.
+    clave e = (evTs e, evTipo e, evPersona e, evPuerta e)
+    duplicados =
+      [ Problema (evFuente e) (evRef e) "duplicado"
+          ("registro idéntico a " ++ evRef primero ++
+           "; se conserva una sola vez en la línea de tiempo y todas las líneas " ++
+           "en la evidencia original")
+      | (i, e) <- zip [0 ..] validos
+      , let k = clave e
+      , let previos = [ev | (j, ev) <- zip [0 ..] validos, j < i, clave ev == k]
+      , not (null previos)
+      , let primero = head previos ]
+
+sinDuplicados :: [Evento] -> [Evento]
+sinDuplicados = go []
+  where
+    go _ [] = []
+    go vistos (e : resto)
+      | clave e `elem` vistos = go vistos resto
+      | otherwise             = e : go (clave e : vistos) resto
+    clave e = (evTs e, evTipo e, evPersona e, evPuerta e)
+
+mismaPuerta :: Puerta -> String -> String -> Bool
+mismaPuerta d a b = (dMod1 d == a && dMod2 d == b) || (dMod1 d == b && dMod2 d == a)
+
+buscarPorTarjeta :: [Persona] -> String -> Maybe Persona
+buscarPorTarjeta personas t = case [p | p <- personas, pTarjeta p == t] of
+  (p : _) -> Just p
+  []      -> Nothing
+
