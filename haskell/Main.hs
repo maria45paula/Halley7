@@ -459,3 +459,136 @@ lineaDe valor texto = buscar (zip [1 ..] (splitPor '\n' texto))
     buscar ((n, l) : resto)
       | valor `isInfixOf` l = n
       | otherwise           = buscar resto
+
+
+-- ------------------------
+-- radio.txt
+
+analizarRadio :: [Persona] -> String -> ([Evento], [Problema], [Claim], [Problema])
+analizarRadio personas txt = (eventos, problemas, claims, aliasProblemas)
+  where
+    registros = [ (n, l) | (n, l) <- zip [1 ..] (lineas txt), esRegistro l ]
+    esRegistro l = case l of
+      ('[' : a : b : ':' : c : d : ']' : _) -> all isDigit [a, b, c, d]
+      _                                    -> False
+
+    resultados = map analizar registros
+    eventos  = concat [e | (e, _, _, _) <- resultados]
+    problemas = concat [p | (_, p, _, _) <- resultados]
+    claims   = concat [c | (_, _, c, _) <- resultados]
+    aliasProblemas = problemasAlias [a | (_, _, _, a) <- resultados]
+
+    analizar (n, l) =
+      let ref = "radio.txt:" ++ show n
+          ts = "2041-06-14T" ++ take 5 (drop 1 l) ++ ":00"
+          resto = dropWhile (/= ']') l
+          (hablante, texto) = break (== ':') (dropWhile isSpace (drop 1 resto))
+          textoLimpio = dropWhile isSpace (drop 1 texto)
+      in case resolverAlias personas hablante of
+           Nothing ->
+             ( [], [Problema "radio.txt" ref "alias_desconocido"
+                    ("no se pudo asociar el hablante '" ++ hablante ++
+                     "' con una persona de personal.csv")]
+             , [], (hablante, ref) )
+           Just personaId ->
+             ( Evento ts "radio.txt" ref "radio" personaId "-" "-"
+                 (hablante ++ ": " ++ textoLimpio)
+               : testimonioDe ts ref personaId hablante textoLimpio
+             , [], cortesDeTexto ts ref textoLimpio, (hablante, ref) )
+
+-- Reglas de extracción de afirmaciones de ubicación (documentadas).
+-- Solo se aplican patrones explícitos del caso; el sistema no comprende
+-- lenguaje natural en general.
+testimonioDe :: String -> String -> String -> String -> String -> [Evento]
+testimonioDe ts ref hablanteId hablante texto =
+  [ Evento ts "radio.txt" ref "testimonio_ubicacion" sujeto modulo "-"
+      ("testigo=" ++ hablanteId ++ "; dice el " ++ hablante ++
+       "; texto=\"" ++ texto ++ "\"")
+  | (sujeto, modulo) <- afirmaciones ]
+  where
+    t = map toLower texto
+    afirmaciones = concat
+      [ [ ("IV-07", "LAB-B") | "la doctora sigue en el b" `isInfixOf` t ]
+      , [ ("IV-07", "GEN")   | "la dejé en generadores" `isInfixOf` t ]
+      , [ (hablanteId, "DOR") | "voy para dormitorios" `isInfixOf` t ]
+      , [ (hablanteId, "RAD") | "aquí en radio" `isInfixOf` t ]
+      , [ (hablanteId, "COM") | "en el comedor" `isInfixOf` t ]
+      ]
+
+cortesDeTexto :: String -> String -> String -> [Claim]
+cortesDeTexto ts ref texto =
+  [ Claim ts ref "corte" | "se fue la luz" `isInfixOf` t ]
+  ++ [ Claim ts ref "restablecido"
+     | "volvió la energía" `isInfixOf` t || "volvio la energia" `isInfixOf` t ]
+  where t = map toLower texto
+
+resolverAlias :: [Persona] -> String -> Maybe String
+resolverAlias personas hablante =
+  case [ pTarjeta p | p <- personas, h `elem` palabrasDe p ] of
+    (x : _) -> Just x
+    []      -> Nothing
+  where
+    h = map toLower (trim hablante)
+    palabrasDe p =
+      map (map toLower) (pNombre p : words (pNombre p)) ++ aliasExtra (pTarjeta p)
+    aliasExtra tarjeta = case tarjeta of
+      "LP-04" -> ["luka", "petrov"]
+      "JS-01" -> ["jefe", "okafor"]
+      _       -> []
+
+problemasAlias :: [(String, String)] -> [Problema]
+problemasAlias usados = concatMap uno (nub usados)
+  where
+    uno (hablante, ref) =
+      [ Problema "radio.txt" ref "alias"
+          ("'" ++ hablante ++ "' se normaliza a " ++ destino ++
+           " (alias o apelativo del caso)")
+      | let h = map toLower (trim hablante)
+      , (h', destino) <- conocidos, h == h' ]
+    conocidos =
+      [ ("jefe", "JS-01 Tomás Okafor")
+      , ("luka", "LP-04 Lucas Petrov") ]
+
+-- -----------------------
+-- bitacora.txt
+
+
+analizarBitacora :: String -> ([Evento], [Problema], [Claim])
+analizarBitacora txt = (eventos, [], claims)
+  where
+    entradas = [ (n, l) | (n, l) <- zip [1 ..] (lineas txt), esEntrada l ]
+    esEntrada l = length l > 8 && all isDigit (take 2 l) && l !! 2 == '/'
+    resultados = map analizar entradas
+    eventos = concat [e | (e, _) <- resultados]
+    claims  = concat [c | (_, c) <- resultados]
+
+    analizar (n, l) =
+      let ref = "bitacora.txt:" ++ show n
+          dia = take 2 l
+          mes = take 2 (drop 3 l)
+          resto = dropWhile (\c -> c == '.' || c == '-' || c == ' ') (drop 5 l)
+          fecha = "2041-" ++ mes ++ "-" ++ dia ++ "T"
+          ts = case primeraHora resto of
+                 Just h  -> fecha ++ h ++ ":00"
+                 Nothing -> fecha ++ "00:00:00"
+          texto = trim resto
+          evento = Evento ts "bitacora.txt" ref "bitacora" "JS-01" "-" "-"
+                     ("jefe: " ++ texto)
+          testimonio
+            | "comedor" `isInfixOf` map toLower texto =
+                [ Evento ts "bitacora.txt" ref "testimonio_ubicacion" "JS-01" "COM" "-"
+                    ("testigo=JS-01; dice el jefe; texto=\"" ++ texto ++ "\"") ]
+            | otherwise = []
+          cortes = [ Claim ts ref "corte" | "sin luz" `isInfixOf` map toLower texto ]
+      in (evento : testimonio, cortes)
+
+primeraHora :: String -> Maybe String
+primeraHora s = case [ take 5 (drop i s)
+                     | (i, c) <- zip [0 ..] s
+                     , isDigit c, i + 4 < length s
+                     , let r = take 5 (drop i s)
+                     , r !! 2 == ':'
+                     , all isDigit [r !! 0, r !! 1, r !! 3, r !! 4] ] of
+  (h : _) -> Just h
+  []      -> Nothing
+
