@@ -112,3 +112,40 @@ main = do
 
   putStrLn ("Eventos en la linea de tiempo: " ++ show (length todosLosEventos))
   putStrLn ("Problemas detectados: " ++ show (length todosLosProblemas))
+
+
+
+
+
+-- Lectura y escritura de archivos (UTF-8, lectura estricta)
+-- 
+
+leerTextoUTF8 :: FilePath -> IO String
+leerTextoUTF8 ruta = withFile ruta ReadMode $ \h -> do
+  hSetEncoding h utf8
+  contenido <- hGetContents h
+  length contenido `seq` return contenido
+
+escribirTSV :: FilePath -> [String] -> [[String]] -> IO ()
+escribirTSV ruta cabecera filas = withFile ruta WriteMode $ \h -> do
+  hSetEncoding h utf8
+  hPutStr h (unlines (map linea (cabecera : filas)))
+  where
+    linea campos = intercalate "\t" (map limpiar campos)
+    limpiar c = map (\ch -> if ch == '\t' || ch == '\n' || ch == '\r' then ' ' else ch) c
+
+lineas :: String -> [String]
+lineas texto = [ limpiar l | l <- splitPor '\n' texto, not (null (limpiar l)) ]
+  where limpiar = trim
+
+trim :: String -> String
+trim = dropWhile isSpace . reverse . dropWhile isSpace . reverse
+
+splitPor :: Char -> String -> [String]
+splitPor sep s = case break (== sep) s of
+  (a, [])        -> [a]
+  (a, _ : resto) -> a : splitPor sep resto
+
+filasCSV :: Char -> String -> [(Int, [String])]
+filasCSV sep txt =
+  [ (n, map trim (splitPor sep l)) | (n, l) <- zip [1 ..] (lineas txt), n > 1 ]
