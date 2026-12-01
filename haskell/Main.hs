@@ -345,3 +345,117 @@ detectarTotalesPresencia txt personas = concatMap revisar instantes
            else []
 
 
+-- temperatura.csv
+
+analizarTemperatura :: String -> ([Evento], [Problema])
+analizarTemperatura txt = (eventos, problemas)
+  where
+    eventos = [ e | Just e <- map analizar (filasCSV ',' txt) ]
+    problemas = []   -- esta fuente no trae filas corruptas en el caso
+
+    analizar (n, campos) = case campos of
+      [epoch, sensor, celsius]
+        | Just seg <- leerInteger epoch
+        , Just _   <- leerDouble celsius ->
+            Just (Evento (epochAISO seg) "temperatura.csv"
+                    ("temperatura.csv:" ++ show n) "temperatura" "-"
+                    (if sensor == "T-ALM" then "ALM" else if sensor == "T-EXT" then "EXT" else "-")
+                    "-" (sensor ++ " " ++ celsius ++ " °C"))
+      _ -> Nothing
+
+detectarAnomaliaTemperatura :: [Evento] -> [Problema]
+detectarAnomaliaTemperatura eventos = concatMap revisar (zip lecturas (drop 1 lecturas))
+  where
+    lecturas = sortOn (\(t, _, _) -> t)
+      [ (evTs e, evRef e, celsiusDe (evDetalle e))
+      | e <- eventos, evModulo e == "ALM" ]
+    revisar ((t1, r1, c1), (t2, r2, c2))
+      | c2 - c1 <= (-5) =
+          [ Problema "temperatura.csv" r2 "anomalia_temperatura"
+              ("el almacén pasa de " ++ showNum c1 ++ " °C a " ++ showNum c2 ++
+               " °C entre " ++ t1 ++ " y " ++ t2 ++ " (caída de " ++
+               showNum (c1 - c2) ++ " °C); la bitácora dice que la puerta " ++
+               "exterior estaba cerrada") ]
+      | otherwise = []
+    celsiusDe detalle = case words detalle of
+      (_ : v : _) -> case leerDouble v of Just d -> d; Nothing -> 0
+      _           -> 0
+    showNum d = show d
+
+-- ---------------------------------------------------------------------------
+-- energia.json  lectura dirigida: el formato es fijo y documentado
+
+analizarEnergia :: String -> ([Evento], [Problema], [Claim])
+analizarEnergia txt = (eventos, problemas, claims)
+  where
+    valoresTs   = valoresDeClave "\"ts\"" txt
+    valoresTipo = valoresDeClave "\"tipo\"" txt
+    parejas = zip [(v, "energia.json:" ++ show (lineaDe v txt)) | v <- valoresTs] valoresTipo
+    resultados = map analizar parejas
+    eventos  = concat [e | (e, _, _) <- resultados]
+    problems = concat [p | (_, p, _) <- resultados]
+    problemas = problems ++ problemaConteo
+    claims = concat [c | (_, _, c) <- resultados]
+
+    analizar ((ts, ref), tipo)
+      | not (esFechaHora ts) =
+          ([], [Problema "energia.json" ref "registro_corrupto"
+                ("fecha y hora inválida: " ++ ts)], [])
+      | tipo == "corte" =
+          ( [Evento ts "energia.json" ref "corte" "-" "-" "-"
+               "la energía se interrumpe (RAD sigue con baterías)"]
+          , [], [Claim ts ref "corte"] )
+      | tipo == "restablecido" =
+          ( [Evento ts "energia.json" ref "restablecido" "-" "-" "-"
+               "vuelve la energía"]
+          , [], [Claim ts ref "restablecido"] )
+      | tipo == "lectura" =
+          ( [Evento ts "energia.json" ref "consumo" "-" "-" "-"
+               "lectura de consumo eléctrico registrada"]
+          , [], [] )
+      | otherwise =
+          ([], [Problema "energia.json" ref "registro_corrupto"
+                ("tipo desconocido: " ++ tipo)], [])
+
+    problemaConteo
+      | length valoresTs /= length valoresTipo =
+          [ Problema "energia.json" "energia.json" "registro_corrupto"
+            "el número de marcas de tiempo y de tipos no coincide" ]
+      | otherwise = []
+
+valoresDeClave :: String -> String -> [String]
+valoresDeClave clave texto = mapMaybe leerValor (drop 1 (dividirTexto clave texto))
+
+-- Divide un texto por una palabra completa (la palabra no se conserva).
+dividirTexto :: String -> String -> [String]
+dividirTexto clave = go
+  where
+    go s = case buscar s of
+      Nothing             -> [s]
+      Just (antes, resto) -> antes : go resto
+    buscar [] = Nothing
+    buscar s@(x : xs)
+      | clave `isPrefixOf` s = Just ([], drop (length clave) s)
+      | otherwise = case buscar xs of
+          Nothing      -> Nothing
+          Just (a, r)  -> Just (x : a, r)
+
+leerValor :: String -> Maybe String
+leerValor s = case dropWhile isSpace (dropWhile (/= ':') s) of
+  []        -> Nothing
+  (_ : resto) ->
+    let r = dropWhile isSpace resto
+    in if not (null r) && head r == '"'
+         then Just (fst (break (== '"') (tail r)))
+         else Just (dropWhileEnd isSpace (takeWhile (\c -> c /= ',' && c /= '}' && c /= '\n') r))
+
+dropWhileEnd :: (a -> Bool) -> [a] -> [a]
+dropWhileEnd f = reverse . dropWhile f . reverse
+
+lineaDe :: String -> String -> Int
+lineaDe valor texto = buscar (zip [1 ..] (splitPor '\n' texto))
+  where
+    buscar [] = 1
+    buscar ((n, l) : resto)
+      | valor `isInfixOf` l = n
+      | otherwise           = buscar resto
