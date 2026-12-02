@@ -1,0 +1,20 @@
+{
+  "name": "scala-cli",
+  "argv": [
+    "C:\\Users\\VICTUS\\AppData\\Local\\Coursier\\data\\bin\\.scala-cli.aux.exe",
+    "bsp",
+    "--json-options",
+    "C:\\Users\\VICTUS\\Documents\\Qoder\\2026-12-01\\78a66a98\\Halley7\\scala\\.scala-build\\ide-options-v2.json",
+    "--json-launcher-options",
+    "C:\\Users\\VICTUS\\Documents\\Qoder\\2026-12-01\\78a66a98\\Halley7\\scala\\.scala-build\\ide-launcher-options.json",
+    "--envs-file",
+    "C:\\Users\\VICTUS\\Documents\\Qoder\\2026-12-01\\78a66a98\\Halley7\\scala\\.scala-build\\ide-envs.json",
+    "C:\\Users\\VICTUS\\Documents\\Qoder\\2026-12-01\\78a66a98\\Halley7\\scala\\Simulador.scala"
+  ],
+  "version": "1.16.0",
+  "bspVersion": "2.1.1",
+  "languages": [
+    "scala",
+    "java"
+  ]
+}
