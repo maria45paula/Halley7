@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halley-7 · Sistema forense</title>
+<style>
+  :root {
+    --azul: #1f3a5f; --azul2: #2d5a8e; --fondo: #f4f6f9; --blanco: #fff;
+    --borde: #d7dde5; --texto: #22303e; --gris: #6b7a8a;
+    --ok: #1e7d46; --alerta: #9a6b00; --no: #a52a2a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--fondo); color: var(--texto); }
+  header { background: var(--azul); color: #fff; padding: 14px 22px; }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: .3px; }
+  header p { margin: 4px 0 0; color: #cdd9e8; font-size: 13px; }
+  .contenedor { max-width: 1180px; margin: 16px auto 60px; padding: 0 16px; }
+  .tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 12px 0; }
+  .tarjeta { background: var(--blanco); border: 1px solid var(--borde); border-radius: 8px; padding: 10px 12px; }
+  .tarjeta .numero { font-size: 22px; font-weight: 700; color: var(--azul2); }
+  .tarjeta .etiqueta { font-size: 12px; color: var(--gris); }
+  section { background: var(--blanco); border: 1px solid var(--borde); border-radius: 10px; margin: 14px 0; padding: 14px 16px; }
+  section h2 { margin: 0 0 10px; font-size: 16px; color: var(--azul); border-bottom: 1px solid var(--borde); padding-bottom: 6px; }
+  label { font-size: 12px; color: var(--gris); display: block; margin: 8px 0 2px; }
+  input, select, button, textarea { font-family: inherit; font-size: 13px; }
+  input, select, textarea { width: 100%; padding: 6px 8px; border: 1px solid var(--borde); border-radius: 6px; background: #fff; }
+  textarea { min-height: 52px; resize: vertical; }
+  button { background: var(--azul2); color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; margin: 6px 6px 0 0; }
+  button.secundario { background: #e6ecf3; color: var(--azul); }
+  button.peligro { background: var(--no); }
+  button:hover { filter: brightness(1.08); }
+  .fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 12px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12.5px; }
+  th, td { text-align: left; border-bottom: 1px solid var(--borde); padding: 5px 6px; vertical-align: top; }
+  th { color: var(--gris); font-weight: 600; font-size: 12px; }
+  .chip { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+  .chip.si { background: #e2f3e9; color: var(--ok); }
+  .chip.no { background: #f7e4e4; color: var(--no); }
+  .chip.no_se_puede_saber { background: #fbf0d7; color: var(--alerta); }
+  .chip.neutro { background: #e6ecf3; color: var(--azul2); }
+  .respuesta { margin-top: 10px; border-left: 4px solid var(--azul2); background: #f7f9fc; padding: 10px 12px; border-radius: 4px; display: none; }
+  .respuesta ul { margin: 6px 0 0; padding-left: 18px; }
+  .respuesta li { margin: 3px 0; }
+  .mini { font-size: 11.5px; color: var(--gris); }
+  .columnas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 820px) { .columnas { grid-template-columns: 1fr; } }
+  .scroll { max-height: 320px; overflow-y: auto; }
+  .aviso { padding: 8px 10px; border-radius: 6px; background: #eef3f8; font-size: 12.5px; margin-top: 8px; white-space: pre-wrap; }
+  .error { background: #f7e4e4; color: var(--no); }
+  .log { background: #10161d; color: #c9d6e3; font-family: Consolas, monospace; font-size: 11.5px;
+         padding: 8px 10px; border-radius: 6px; margin-top: 8px; max-height: 130px; overflow-y: auto; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Halley-7 — lo que pasó durante la tormenta</h1>
+  <p>Sistema forense académico · Java (coordinación) · Haskell (validación) · Prolog (razonamiento) · Scala (estación en vivo) · MySQL (custodia)</p>
+</header>
+
+<div class="contenedor">
+
+  <div class="tarjetas" id="tarjetasEstado">
+    <div class="tarjeta"><div class="numero" id="numEvidencia">–</div><div class="etiqueta">líneas de evidencia</div></div>
+    <div class="tarjeta"><div class="numero" id="numEventos">–</div><div class="etiqueta">eventos en la línea de tiempo</div></div>
+    <div class="tarjeta"><div class="numero" id="numProblemas">–</div><div class="etiqueta">problemas detectados</div></div>
+    <div class="tarjeta"><div class="numero" id="numConsultas">–</div><div class="etiqueta">consultas guardadas</div></div>
+    <div class="tarjeta"><div class="numero" id="numVivo">–</div><div class="etiqueta">lecturas en vivo</div></div>
+    <div class="tarjeta"><div class="numero" id="estadoCadena">–</div><div class="etiqueta">cadena SHA-256</div></div>
+  </div>
+
+  <section>
+    <h2>Preguntar al sistema (Prolog — C2)</h2>
+    <div class="fila">
+      <div>
+        <label>Tipo de pregunta</label>
+        <select id="tipoPregunta">
+          <option value="quien_pudo_estar">¿Quién pudo estar en un módulo?</option>
+          <option value="donde_pudo_estar">¿Dónde pudo estar una persona?</option>
+          <option value="recorrido_posible">¿Es posible un recorrido en cierto tiempo?</option>
+          <option value="pudo_usar_tarjeta">¿Pudo usarse una tarjeta en una puerta?</option>
+        </select>
+      </div>
+      <div>
+        <label>Investigador</label>
+        <input id="investigador" value="Ana">
+      </div>
+      <div>
+        <label>Modo de la evidencia</label>
+        <select id="modo">
+          <option value="ORIGINAL">Original (sin correcciones)</option>
+          <option value="CORREGIDA">Corregida (con correcciones registradas)</option>
+        </select>
+      </div>
+    </div>
+    <div class="fila" id="camposPregunta"></div>
+    <button onclick="preguntar()">Preguntar</button>
+    <button class="secundario" onclick="ochoSimultaneas()">Probar 8 consultas simultáneas</button>
+    <div class="aviso mini">El sistema responde con la evidencia disponible. Si la evidencia no permite afirmar algo, responde
+    <b>no_se_puede_saber</b>. Nunca inventa una respuesta.</div>
+    <div class="respuesta" id="panelRespuesta"></div>
+    <div class="aviso" id="panelConcurrencia" style="display:none"></div>
+  </section>
+
+  <div class="columnas">
+    <section>
+      <h2>Alertas para investigadores (C4)</h2>
+      <div class="fila">
+        <div>
+          <label>Investigar como</label>
+          <input id="investigadorAlertas" value="Ana">
+        </div>
+      </div>
+      <button class="secundario" onclick="cargarAlertas(true)">Revisar nuevas alertas</button>
+      <div class="aviso mini">Las alertas llegan cuando una lectura nueva afecta una pregunta que ya respondió.</div>
+      <div id="listaAlertas" class="scroll"></div>
+    </section>
+
+    <section>
+      <h2>Estación en vivo (Scala — C3)</h2>
+      <div class="fila">
+        <div>
+          <label>Intervalo entre lecturas</label>
+          <select id="intervalo">
+            <option value="1">1 segundo</option>
+            <option value="2" selected>2 segundos</option>
+            <option value="5">5 segundos</option>
+          </select>
+        </div>
+        <div style="align-self:end">
+          <button onclick="controlSimulador('iniciar')">Iniciar simulador</button>
+          <button class="peligro" onclick="controlSimulador('detener')">Detener</button>
+        </div>
+      </div>
+      <div class="aviso" id="avisoSimulador">Simulador: –</div>
+      <div class="log" id="logSimulador"></div>
+      <table class="scroll" id="tablaVivo" style="display:block"></table>
+    </section>
+  </div>
+
+  <section>
+    <h2>Línea de tiempo unificada (UTC)</h2>
+    <div class="fila">
+      <div>
+        <label>Desde</label>
+        <input id="tlDesde" value="2041-06-14T00:00:00">
+      </div>
+      <div>
+        <label>Hasta</label>
+        <input id="tlHasta" value="2041-06-14T03:30:00">
+      </div>
+      <div style="align-self:end">
+        <button onclick="cargarTimeline()">Mostrar línea de tiempo</button>
+      </div>
+    </div>
+    <div class="scroll" style="max-height:360px"><table id="tablaTimeline"></table></div>
+  </section>
+
+  <div class="columnas">
+    <section>
+      <h2>Problemas de las fuentes (Haskell — C1)</h2>
+      <div class="scroll"><table id="tablaProblemas"></table></div>
+    </section>
+
+    <section>
+      <h2>Fuentes y custodia (C5)</h2>
+      <div class="scroll"><table id="tablaFuentes"></table></div>
+      <div class="aviso mini">Cada línea original queda con su hash. Los triggers de MySQL impiden modificarla o borrarla.
+      Las correcciones van a otra tabla.</div>
+    </section>
+  </div>
+
+  <div class="columnas">
+    <section>
+      <h2>Registrar una corrección (C5)</h2>
+      <div class="fila">
+        <div>
+          <label>Referencia de la evidencia</label>
+          <input id="corrRef" placeholder="radio.txt:7">
+        </div>
+        <div>
+          <label>Campo</label>
+          <select id="corrCampo">
+            <option value="ts">ts (hora)</option>
+            <option value="persona">persona</option>
+            <option value="modulo">módulo</option>
+            <option value="puerta">puerta</option>
+            <option value="detalle">detalle</option>
+          </select>
+        </div>
+        <div>
+          <label>Valor original</label>
+          <input id="corrOriginal" placeholder="2041-06-14T01:47:00">
+        </div>
+        <div>
+          <label>Valor nuevo</label>
+          <input id="corrNuevo" placeholder="2041-06-14T01:50:00">
+        </div>
+      </div>
+      <div class="fila">
+        <div>
+          <label>Motivo</label>
+          <input id="corrMotivo" placeholder="la bitácora fija el corte a las 01:50">
+        </div>
+        <div>
+          <label>Autor</label>
+          <input id="corrAutor" value="Ana">
+        </div>
+      </div>
+      <button onclick="registrarCorreccion()">Guardar corrección (sin tocar el original)</button>
+      <div class="aviso" id="avisoCorreccion" style="display:none"></div>
+      <table id="tablaCorrecciones" class="scroll"></table>
+    </section>
+
+    <section>
+      <h2>Informe y reconstrucción (C6)</h2>
+      <button onclick="generarInforme()">Generar informe_halley7.txt</button>
+      <div class="aviso" id="avisoInforme" style="display:none"></div>
+      <label>Reconstruir una consulta guardada</label>
+      <div class="fila">
+        <div>
+          <label>Número de consulta</label>
+          <input id="idReconstruir" placeholder="1">
+        </div>
+        <div style="align-self:end">
+          <button class="secundario" onclick="reconstruir()">Reconstruir y comparar</button>
+        </div>
+      </div>
+      <div class="aviso mini">La reconstrucción vuelve a correr la pregunta con la misma foto de evidencia y las mismas
+      correcciones. Si el resultado coincide con el guardado, la respuesta es reproducible.</div>
+      <div class="aviso" id="panelReconstruccion" style="display:none"></div>
+    </section>
+  </div>
+
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+const MODULOS = ["COM", "DOR", "LAB-A", "LAB-B", "GEN", "RAD", "ALM", "EXT"];
+
+const CAMPOS = {
+  quien_pudo_estar: [
+    { id: "modulo", etiqueta: "Módulo", tipo: "selectModulo", valor: "GEN" },
+    { id: "desde", etiqueta: "Desde", tipo: "texto", valor: "2041-06-14T01:30:00" },
+    { id: "hasta", etiqueta: "Hasta", tipo: "texto", valor: "2041-06-14T02:20:00" }
+  ],
+  donde_pudo_estar: [
+    { id: "persona", etiqueta: "Tarjeta / persona", tipo: "selectPersona", valor: "IV-07" },
+    { id: "hora", etiqueta: "Hora", tipo: "texto", valor: "2041-06-14T01:00:00" }
+  ],
+  recorrido_posible: [
+    { id: "origen", etiqueta: "Módulo origen", tipo: "selectModulo", valor: "COM" },
+    { id: "destino", etiqueta: "Módulo destino", tipo: "selectModulo", valor: "ALM" },
+    { id: "minutos", etiqueta: "Minutos disponibles", tipo: "numero", valor: "7" }
+  ],
+  pudo_usar_tarjeta: [
+    { id: "persona", etiqueta: "Tarjeta / persona", tipo: "selectPersona", valor: "DV-02" },
+    { id: "puerta", etiqueta: "Puerta", tipo: "selectPuerta", valor: "P4" },
+    { id: "hora", etiqueta: "Hora", tipo: "texto", valor: "2041-06-14T02:40:00" }
+  ]
+};
+
+let personas = [];
+let puertas = [];
+
+function opciones(lista, valor) {
+  return lista.map(x => `<option value="${x}" ${x === valor ? "selected" : ""}>${x}</option>`).join("");
+}
+
+function pintarCampos() {
+  const tipo = $("tipoPregunta").value;
+  let html = "";
+  for (const c of CAMPOS[tipo]) {
+    let control;
+    if (c.tipo === "selectModulo") {
+      control = `<select id="f_${c.id}">${opciones(MODULOS, c.valor)}</select>`;
+    } else if (c.tipo === "selectPersona") {
+      const opcionesPersonas = personas.map(p =>
+        `<option value="${p.tarjeta}" ${p.tarjeta === c.valor ? "selected" : ""}>${p.tarjeta} — ${p.nombre}</option>`).join("");
+      control = `<select id="f_${c.id}">${opcionesPersonas}</select>`;
+    } else if (c.tipo === "selectPuerta") {
+      const opcionesPuertas = puertas.map(p =>
+        `<option value="${p.id}" ${p.id === c.valor ? "selected" : ""}>${p.id} (${p.modulo1}-${p.modulo2})</option>`).join("");
+      control = `<select id="f_${c.id}">${opcionesPuertas}</select>`;
+    } else if (c.tipo === "numero") {
+      control = `<input id="f_${c.id}" type="number" value="${c.valor}">`;
+    } else {
+      control = `<input id="f_${c.id}" value="${c.valor}" placeholder="HH:MM o fecha completa">`;
+    }
+    html += `<div><label>${c.etiqueta}</label>${control}</div>`;
+  }
+  $("camposPregunta").innerHTML = html;
+}
+
+function valoresPregunta() {
+  const tipo = $("tipoPregunta").value;
+  const datos = { investigador: $("investigador").value || "investigador", tipo: tipo, modo: $("modo").value };
+  for (const c of CAMPOS[tipo]) {
+    datos[c.id] = $("f_" + c.id).value;
+  }
+  return datos;
+}
+
+async function api(ruta, opciones) {
+  const respuesta = await fetch(ruta, opciones);
+  const texto = await respuesta.text();
+  let datos;
+  try { datos = JSON.parse(texto); } catch (e) { datos = { error: texto }; }
+  if (!respuesta.ok) {
+    throw new Error(datos.error || ("HTTP " + respuesta.status));
+  }
+  return datos;
+}
+
+function chipEstado(estado) {
+  const texto = estado === "si" ? "sí" : estado === "no" ? "no" : "no se puede saber";
+  return `<span class="chip ${estado}">${texto}</span>`;
+}
+
+async function preguntar() {
+  const panel = $("panelRespuesta");
+  panel.style.display = "block";
+  panel.innerHTML = "Consultando a Prolog…";
+  try {
+    const datos = await api("/api/preguntar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(valoresPregunta())
+    });
+    let evidencia = "";
+    if (datos.evidencia && datos.evidencia.length) {
+      evidencia = "<table><tr><th>Evidencia</th><th>Referencia</th><th>Contenido</th></tr>" +
+        datos.evidencia.map(e => `<tr><td>#${e.id}</td><td>${e.ref}</td><td>${escapar(e.contenido)}</td></tr>`).join("") +
+        "</table>";
+    }
+    panel.innerHTML =
+      `<div>${chipEstado(datos.estado)} <span class="mini">consulta #${datos.consultaId} · foto ${datos.snapshot} · modo ${datos.modo}</span></div>
+       <ul>${datos.resumen.map(r => `<li>${escapar(r)}</li>`).join("")}</ul>
+       ${evidencia}`;
+  } catch (e) {
+    panel.innerHTML = `<div class="aviso error">${escapar(e.message)}</div>`;
+  }
+}
+
+async function ochoSimultaneas() {
+  const panel = $("panelConcurrencia");
+  panel.style.display = "block";
+  panel.textContent = "Ejecutando 8 consultas simultáneas con la misma foto…";
+  try {
+    const datos = await api("/api/concurrencia", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(valoresPregunta())
+    });
+    const filas = datos.resultados.map((r, i) =>
+      `<tr><td>investigador-${i + 1}</td><td>${chipEstado(r.estado)}</td><td>${escapar(r.resumen)}</td><td>#${r.consultaId}</td></tr>`).join("");
+    panel.innerHTML =
+      `<b>${datos.iguales ? "Todas las respuestas coinciden" : "Las respuestas NO coinciden"}</b>
+       · foto ${datos.snapshot} · ${datos.milisegundos} ms
+       <table><tr><th>Consultante</th><th>Estado</th><th>Resumen</th><th>Consulta</th></tr>${filas}</table>`;
+  } catch (e) {
+    panel.innerHTML = `<span class="aviso error">${escapar(e.message)}</span>`;
+  }
+}
+
+async function cargarAlertas(marcar) {
+  const investigador = encodeURIComponent($("investigadorAlertas").value || "investigador");
+  try {
+    const lista = await api(`/api/alertas?investigador=${investigador}${marcar ? "&marcar=1" : ""}`);
+    const contenedor = $("listaAlertas");
+    if (!lista.length) {
+      contenedor.innerHTML = `<div class="aviso mini">No hay alertas nuevas para ${escapar(decodeURIComponent(investigador))}.</div>`;
+      return;
+    }
+    contenedor.innerHTML = "<table><tr><th>Alerta</th><th>Consulta</th><th>Motivo</th><th>Fecha</th></tr>" +
+      lista.map(a => `<tr><td>#${a.id}</td><td>#${a.consultaId}</td><td>${escapar(a.motivo)}</td><td class="mini">${a.creadaEn}</td></tr>`).join("") +
+      "</table>";
+  } catch (e) {
+    $("listaAlertas").innerHTML = `<div class="aviso error">${escapar(e.message)}</div>`;
+  }
+}
+
+async function controlSimulador(accion) {
+  try {
+    const datos = await api("/api/simulador", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accion: accion, intervalo: Number($("intervalo").value) })
+    });
+    $("avisoSimulador").textContent = "Simulador: " + datos.estado;
+    $("logSimulador").textContent = datos.log || "(sin salida todavía)";
+  } catch (e) {
+    $("avisoSimulador").textContent = "Simulador: " + e.message;
+  }
+}
+
+async function cargarVivo() {
+  try {
+    const datos = await api("/api/vivo");
+    $("numVivo").textContent = datos.lecturas;
+    const filas = datos.eventos.map(e =>
+      `<tr><td>${e.ts}</td><td>${e.tipo}</td><td>${escapar(e.persona || "")}</td><td>${escapar(e.modulo || "")}</td><td>${escapar(e.detalle)}</td></tr>`).join("");
+    $("tablaVivo").innerHTML =
+      "<tr><th>Hora</th><th>Tipo</th><th>Tarjeta</th><th>Módulo</th><th>Detalle</th></tr>" + filas;
+  } catch (e) { /* el servidor puede no responder un instante */ }
+}
+
+async function cargarTimeline() {
+  try {
+    const desde = encodeURIComponent($("tlDesde").value || "0000");
+    const hasta = encodeURIComponent($("tlHasta").value || "9999");
+    const eventos = await api(`/api/timeline?desde=${desde}&hasta=${hasta}`);
+    const filas = eventos.map(e =>
+      `<tr><td>${e.ts}</td><td>${e.ref}</td><td>${e.tipo}${e.enVivo ? " (en vivo)" : ""}</td>
+       <td>${escapar(e.persona || "")}</td><td>${escapar(e.modulo || "")}</td><td>${escapar(e.detalle)}</td></tr>`).join("");
+    $("tablaTimeline").innerHTML =
+      "<tr><th>Hora UTC</th><th>Evidencia</th><th>Tipo</th><th>Tarjeta</th><th>Módulo</th><th>Detalle</th></tr>" + filas;
+  } catch (e) {
+    $("tablaTimeline").innerHTML = `<tr><td class="aviso error">${escapar(e.message)}</td></tr>`;
+  }
+}
+
+async function cargarProblemas() {
+  try {
+    const problemas = await api("/api/problemas");
+    $("tablaProblemas").innerHTML =
+      "<tr><th>Tipo</th><th>Fuente</th><th>Detalle</th></tr>" +
+      problemas.map(p => `<tr><td><span class="chip neutro">${p.tipo}</span></td><td>${p.ref}</td><td>${escapar(p.detalle)}</td></tr>`).join("");
+  } catch (e) { /* silencioso */ }
+}
+
+async function cargarFuentes() {
+  try {
+    const fuentes = await api("/api/fuentes");
+    $("tablaFuentes").innerHTML =
+      "<tr><th>Fuente</th><th>Líneas</th><th>SHA-256 (inicio)</th></tr>" +
+      fuentes.map(f => `<tr><td>${f.nombre}</td><td>${f.lineas}</td><td class="mini">${f.sha256.substring(0, 16)}…</td></tr>`).join("");
+  } catch (e) { /* silencioso */ }
+}
+
+async function cargarEstado() {
+  try {
+    const e = await api("/api/estado");
+    $("numEvidencia").textContent = e.evidencia;
+    $("numEventos").textContent = e.eventos;
+    $("numProblemas").textContent = e.problemas;
+    $("numConsultas").textContent = e.consultas;
+    $("numVivo").textContent = e.lecturasVivo;
+    $("estadoCadena").textContent = e.cadena === "OK" ? "OK" : "REVISAR";
+    $("estadoCadena").style.color = e.cadena === "OK" ? "var(--ok)" : "var(--no)";
+    $("avisoSimulador").textContent = "Simulador: " + e.simulador;
+  } catch (e) { /* silencioso */ }
+}
+
+async function registrarCorreccion() {
+  const aviso = $("avisoCorreccion");
+  aviso.style.display = "block";
+  aviso.className = "aviso";
+  try {
+    const datos = await api("/api/corregir", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ref: $("corrRef").value.trim(),
+        campo: $("corrCampo").value,
+        valorOriginal: $("corrOriginal").value.trim(),
+        valorNuevo: $("corrNuevo").value.trim(),
+        motivo: $("corrMotivo").value.trim(),
+        autor: $("corrAutor").value.trim()
+      })
+    });
+    aviso.textContent = `Corrección #${datos.id} guardada sobre ${datos.ref}. ${datos.mensaje}`;
+    cargarCorrecciones();
+  } catch (e) {
+    aviso.className = "aviso error";
+    aviso.textContent = e.message;
+  }
+}
+
+async function cargarCorrecciones() {
+  try {
+    const lista = await api("/api/correcciones");
+    $("tablaCorrecciones").innerHTML =
+      "<tr><th>#</th><th>Evidencia</th><th>Campo</th><th>Original</th><th>Nuevo</th><th>Autor</th></tr>" +
+      lista.map(c => `<tr><td>${c.id}</td><td>${c.ref}</td><td>${c.campo}</td><td>${escapar(c.valorOriginal)}</td>
+        <td>${escapar(c.valorNuevo)}</td><td>${escapar(c.autor)}</td></tr>`).join("");
+  } catch (e) { /* silencioso */ }
+}
+
+async function generarInforme() {
+  const aviso = $("avisoInforme");
+  aviso.style.display = "block";
+  aviso.className = "aviso";
+  aviso.textContent = "Generando informe…";
+  try {
+    const datos = await api("/api/informe", { method: "POST" });
+    aviso.textContent = "Informe generado en: " + datos.ruta;
+  } catch (e) {
+    aviso.className = "aviso error";
+    aviso.textContent = e.message;
+  }
+}
+
+async function reconstruir() {
+  const panel = $("panelReconstruccion");
+  panel.style.display = "block";
+  panel.className = "aviso";
+  const id = Number($("idReconstruir").value);
+  if (!id) {
+    panel.textContent = "Escribe el número de una consulta guardada.";
+    return;
+  }
+  panel.textContent = "Reconstruyendo la consulta #" + id + "…";
+  try {
+    const datos = await api("/api/reconstruir", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ consultaId: id })
+    });
+    panel.innerHTML =
+      `<b>${datos.igual ? "La reconstrucción coincide exactamente con la respuesta guardada." : "La reconstrucción NO coincide."}</b>
+       <details><summary>Respuesta guardada</summary><pre class="mini">${escapar(datos.respuestaGuardada)}</pre></details>
+       <details><summary>Respuesta reconstruida</summary><pre class="mini">${escapar(datos.respuestaNueva)}</pre></details>`;
+  } catch (e) {
+    panel.className = "aviso error";
+    panel.textContent = e.message;
+  }
+}
+
+function escapar(texto) {
+  return String(texto == null ? "" : texto)
+    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+async function iniciar() {
+  try {
+    personas = await api("/api/personas");
+    puertas = await api("/api/puertas");
+  } catch (e) { /* se reintenta al cargar */ }
+  pintarCampos();
+  $("tipoPregunta").addEventListener("change", pintarCampos);
+  cargarEstado();
+  cargarTimeline();
+  cargarProblemas();
+  cargarFuentes();
+  cargarVivo();
+  cargarCorrecciones();
+  cargarAlertas(false);
+  setInterval(cargarEstado, 4000);
+  setInterval(cargarVivo, 3000);
+  setInterval(() => cargarAlertas(false), 6000);
+}
+
+iniciar();
+</script>
+</body>
+</html>
